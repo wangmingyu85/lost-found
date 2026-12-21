@@ -1,0 +1,16 @@
+{
+  "name": "lost-found",
+  "version": "1.0.0",
+  "private": true,
+  "description": "拾光 · 校园失物招领平台（Node.js + Express + Supabase）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}
