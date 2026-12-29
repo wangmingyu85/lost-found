@@ -17,6 +17,7 @@ for (const name of fs.readdirSync(pub)) {
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 
 // 注入 Supabase 配置（来自仓库 Secrets，不写进代码库）
+// 只替换带引号的赋值语句，避免影响文件头部注释
 const url = (process.env.SUPABASE_URL || '').trim();
 const key = (process.env.SUPABASE_ANON_KEY || '').trim();
 if (!url || !key) {
@@ -24,9 +25,11 @@ if (!url || !key) {
 }
 const cfgPath = path.join(out, 'static-data.js');
 let cfg = fs.readFileSync(cfgPath, 'utf8');
-cfg = cfg.split('__SUPABASE_URL__').join(url).split('__SUPABASE_ANON_KEY__').join(key);
-if (cfg.includes('__SUPABASE_')) {
-  throw new Error('配置占位符未完全替换');
+cfg = cfg
+  .split("var SB_URL = '__SUPABASE_URL__'").join("var SB_URL = '" + url + "'")
+  .split("var SB_KEY = '__SUPABASE_ANON_KEY__'").join("var SB_KEY = '" + key + "'");
+if (/var SB_(URL|KEY) = '__SUPABASE/.test(cfg)) {
+  throw new Error('配置占位符未替换成功');
 }
 fs.writeFileSync(cfgPath, cfg);
 
