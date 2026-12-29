@@ -17,14 +17,17 @@ for (const name of fs.readdirSync(pub)) {
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 
 // 注入 Supabase 配置（来自仓库 Secrets，不写进代码库）
-const url = process.env.SUPABASE_URL;
-const key = process.env.SUPABASE_ANON_KEY;
+const url = (process.env.SUPABASE_URL || '').trim();
+const key = (process.env.SUPABASE_ANON_KEY || '').trim();
 if (!url || !key) {
   throw new Error('缺少 SUPABASE_URL / SUPABASE_ANON_KEY 环境变量');
 }
 const cfgPath = path.join(out, 'static-data.js');
 let cfg = fs.readFileSync(cfgPath, 'utf8');
-cfg = cfg.replace('__SUPABASE_URL__', url.trim()).replace('__SUPABASE_ANON_KEY__', key.trim());
+cfg = cfg.split('__SUPABASE_URL__').join(url).split('__SUPABASE_ANON_KEY__').join(key);
+if (cfg.includes('__SUPABASE_')) {
+  throw new Error('配置占位符未完全替换');
+}
 fs.writeFileSync(cfgPath, cfg);
 
 // 在 app.js 之前注入静态数据层
@@ -39,4 +42,4 @@ if (patched === html) {
 }
 fs.writeFileSync(indexPath, patched);
 
-console.log('静态站点已生成到 docs/');
+console.log('静态站点已生成到 docs/，配置已注入');
