@@ -1,4 +1,4 @@
-// GitHub Pages 构建：把 public/ 复制到 docs/，并让页面在没有后端时改走 Supabase REST
+// GitHub Pages 构建：把 public/ 复制到 docs/，并把 Supabase 配置注入静态数据层
 const fs = require('fs');
 const path = require('path');
 
@@ -13,8 +13,19 @@ for (const name of fs.readdirSync(pub)) {
   fs.copyFileSync(path.join(pub, name), path.join(out, name));
 }
 
-// 禁用 Jekyll，避免以下划线开头的文件被忽略
+// 禁用 Jekyll
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
+
+// 注入 Supabase 配置（来自仓库 Secrets，不写进代码库）
+const url = process.env.SUPABASE_URL;
+const key = process.env.SUPABASE_ANON_KEY;
+if (!url || !key) {
+  throw new Error('缺少 SUPABASE_URL / SUPABASE_ANON_KEY 环境变量');
+}
+const cfgPath = path.join(out, 'static-data.js');
+let cfg = fs.readFileSync(cfgPath, 'utf8');
+cfg = cfg.replace('__SUPABASE_URL__', url.trim()).replace('__SUPABASE_ANON_KEY__', key.trim());
+fs.writeFileSync(cfgPath, cfg);
 
 // 在 app.js 之前注入静态数据层
 const indexPath = path.join(out, 'index.html');
